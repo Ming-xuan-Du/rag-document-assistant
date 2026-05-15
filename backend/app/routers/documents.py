@@ -5,6 +5,7 @@ import uuid
 
 from app.services.document_parser import parse_document
 from app.services.text_splitter import split_text_into_chunks
+from app.services.vector_store import add_chunks_to_vector_store
 
 router = APIRouter(
     prefix="/documents",
@@ -59,6 +60,8 @@ async def upload_document(file: UploadFile = File(...)):
 
     chunks.extend(document_chunks)
 
+    vector_count = add_chunks_to_vector_store(document_chunks)
+
     document = {
         "id": file_id,
         "original_filename": file.filename,
@@ -69,12 +72,13 @@ async def upload_document(file: UploadFile = File(...)):
         "extracted_text_length": len(extracted_text),
         "extracted_text_preview": extracted_text[:300].replace("\n", " "),
         "chunk_count": len(document_chunks),
+        "vector_count": vector_count,
     }
 
     documents.append(document)
 
     return {
-        "message": "Document uploaded, parsed, and chunked successfully",
+        "message": "Document uploaded, parsed, chunked, and embedded successfully",
         "document": document
     }
 
