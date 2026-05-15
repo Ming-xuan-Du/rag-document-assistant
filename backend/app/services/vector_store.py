@@ -37,10 +37,22 @@ def add_chunks_to_vector_store(chunks: list[dict[str, Any]]) -> int:
     return len(chunks)
 
 
-def search_similar_chunks(query: str, n_results: int = 3) -> list[dict[str, Any]]:
+def search_similar_chunks(
+    query: str,
+    n_results: int = 3,
+    document_id: str | None = None
+) -> list[dict[str, Any]]:
+    where_filter = None
+
+    if document_id:
+        where_filter = {
+            "document_id": document_id
+        }
+
     results = collection.query(
         query_texts=[query],
-        n_results=n_results
+        n_results=n_results,
+        where=where_filter
     )
 
     matched_chunks = []

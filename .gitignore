@@ -13,3 +13,5 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 
 backend/chroma_db/
+
+backend/.env

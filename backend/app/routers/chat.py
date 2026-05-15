@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app.services.vector_store import search_similar_chunks
+from app.services.rag import generate_answer
 
 
 router = APIRouter(
@@ -12,17 +12,19 @@ router = APIRouter(
 
 class ChatRequest(BaseModel):
     question: str
+    document_id: str | None = None
 
 
 @router.post("")
 def chat(request: ChatRequest):
-    matched_chunks = search_similar_chunks(
-        query=request.question,
-        n_results=3
+    result = generate_answer(
+        question=request.question,
+        document_id=request.document_id
     )
 
     return {
         "question": request.question,
-        "matched_chunk_count": len(matched_chunks),
-        "matched_chunks": matched_chunks
+        "document_id": request.document_id,
+        "answer": result["answer"],
+        "sources": result["sources"]
     }
