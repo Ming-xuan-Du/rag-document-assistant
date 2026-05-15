@@ -4,6 +4,7 @@ import shutil
 import uuid
 
 from app.services.document_parser import parse_document
+from app.services.text_splitter import split_text_into_chunks
 
 router = APIRouter(
     prefix="/documents",
@@ -19,6 +20,7 @@ ALLOWED_CONTENT_TYPES = {
 }
 
 documents = []
+chunks = []
 
 
 @router.post("/upload")
@@ -50,6 +52,13 @@ async def upload_document(file: UploadFile = File(...)):
             detail=f"Failed to parse document: {str(error)}"
         )
 
+    document_chunks = split_text_into_chunks(
+        text=extracted_text,
+        document_id=file_id
+    )
+
+    chunks.extend(document_chunks)
+
     document = {
         "id": file_id,
         "original_filename": file.filename,
@@ -58,13 +67,14 @@ async def upload_document(file: UploadFile = File(...)):
         "size": file_size,
         "saved_path": str(saved_path),
         "extracted_text_length": len(extracted_text),
-        "extracted_text_preview": extracted_text[:300].replace("\n", " ")
+        "extracted_text_preview": extracted_text[:300].replace("\n", " "),
+        "chunk_count": len(document_chunks),
     }
 
     documents.append(document)
 
     return {
-        "message": "Document uploaded and parsed successfully",
+        "message": "Document uploaded, parsed, and chunked successfully",
         "document": document
     }
 
@@ -73,6 +83,27 @@ async def upload_document(file: UploadFile = File(...)):
 def get_documents():
     return {
         "documents": documents
+    }
+
+
+@router.get("/{document_id}/chunks")
+def get_document_chunks(document_id: str):
+    document_chunks = []
+
+    for chunk in chunks:
+        if chunk["document_id"] == document_id:
+            document_chunks.append(chunk)
+
+    if not document_chunks:
+        raise HTTPException(
+            status_code=404,
+            detail="No chunks found for this document"
+        )
+
+    return {
+        "document_id": document_id,
+        "chunk_count": len(document_chunks),
+        "chunks": document_chunks
     }
 
 
@@ -98,6 +129,12 @@ def delete_document(document_id: str):
                 saved_path.unlink()
 
             documents.remove(document)
+
+            global chunks
+            chunks = [
+                chunk for chunk in chunks
+                if chunk["document_id"] != document_id
+            ]
 
             return {
                 "message": "Document deleted successfully"
