@@ -1,17 +1,18 @@
-node_modules/
+# Python
+venv/
 __pycache__/
-**/__pycache__/
 *.pyc
 
+# Environment variables
 .env
-venv/
-backend/venv/
 
-.next/
+# Frontend
+node_modules/
+dist/
 
-backend/uploads/*
-!backend/uploads/.gitkeep
+# Local uploads and vector database
+uploads/
+chroma_db/
 
-backend/chroma_db/
-
-backend/.env
+# System files
+.DS_Store
