@@ -1,12 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import documents, chat
+from app.routers import documents, chat, auth
+from app.database import engine
+from app.models import Base
 
 app = FastAPI(
     title="AI Document QA API",
     description="A backend API for uploading documents and asking questions based on their content.",
     version="0.1.0",
 )
+
+Base.metadata.create_all(bind = engine)
 
 app.add_middleware(
     CORSMiddleware,
@@ -32,3 +36,4 @@ def health_check():
 
 app.include_router(documents.router)
 app.include_router(chat.router)
+app.include_router(auth.router)
